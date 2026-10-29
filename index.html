@@ -3,54 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jogo do Castor Ocupado</title>
+<title>Máquinas de Turing de Busy Beaver</title>
 <style>
-  :root { --bg:#f6f5fb; --card:#fff; --ink:#1f1d2b; --muted:#6b6880; --accent:#6d3fc0; --ok:#2e8b57; --warn:#c0603f; --line:#e2dff0; }
+  :root { --bg:#f4f5f7; --card:#ffffff; --ink:#1c1f24; --muted:#5d6470; --accent:#1f4e79; --accent-soft:#e8eef5; --ok:#2f6b3a; --warn:#8a5a00; --line:#d5dae1; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#16141f; --card:#23202f; --ink:#f1eefa; --muted:#a39fb8; --accent:#a98bf0; --ok:#5fcf8f; --warn:#f08c6a; --line:#3a3648; }
+    :root:not([data-theme="light"]) { --bg:#15171b; --card:#1d2024; --ink:#e6e8eb; --muted:#9aa1ad; --accent:#7fa7cf; --accent-soft:#243140; --ok:#7fc190; --warn:#e0b060; --line:#343a43; }
   }
+  :root[data-theme="dark"] { --bg:#15171b; --card:#1d2024; --ink:#e6e8eb; --muted:#9aa1ad; --accent:#7fa7cf; --accent-soft:#243140; --ok:#7fc190; --warn:#e0b060; --line:#343a43; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width: 900px; margin: 0 auto; padding: 16px; }
-  h1 { font-size: 1.6rem; margin: 8px 0 4px; }
-  h2 { font-size: 1.1rem; margin: 0 0 10px; color: var(--accent); }
-  .sub { color: var(--muted); margin: 0 0 16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: .95rem; font-weight: 600; margin: 0 0 12px; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:18px; margin-bottom:16px; }
   .grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:10px; }
-  .stat { text-align:center; padding:10px; border:1px solid var(--line); border-radius:10px; }
-  .stat b { display:block; font-size:1.5rem; }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:0; border:1px solid var(--line); border-radius:4px; }
+  .stat { text-align:left; padding:12px 14px; border-right:1px solid var(--line); }
+  .stat:last-child { border-right:0; }
+  .stat b { display:block; font-size:1.4rem; font-weight:600; font-variant-numeric: tabular-nums; }
   .stat span { color:var(--muted); font-size:.85rem; }
-  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 14px; font-size:1rem; cursor:pointer; margin:4px 4px 4px 0; }
-  button:disabled { opacity:.5; cursor:default; }
-  button.sec { background:transparent; color:var(--accent); border:1px solid var(--accent); }
-  .bar { height:10px; background:var(--line); border-radius:6px; overflow:hidden; margin:10px 0; }
+  button { background:var(--accent); color:#fff; border:1px solid var(--accent); border-radius:4px; padding:8px 14px; font-size:.95rem; font-family:inherit; cursor:pointer; margin:4px 6px 4px 0; }
+  button:hover:not(:disabled) { filter: brightness(1.08); }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.sec { background:transparent; color:var(--accent); border:1px solid var(--line); }
+  button.sec:hover:not(:disabled) { background:var(--accent-soft); filter:none; }
+  select { font-family:inherit; font-size:.9rem; padding:4px 6px; border:1px solid var(--line); border-radius:4px; background:var(--card); color:var(--ink); }
+  .bar { height:4px; background:var(--line); overflow:hidden; margin:14px 0 8px; }
   .bar div { height:100%; width:0; background:var(--accent); transition: width .2s; }
-  table { border-collapse: collapse; width:100%; font-size:.95rem; }
-  td, th { border:1px solid var(--line); padding:6px 8px; text-align:center; }
-  .hist { display:flex; align-items:flex-end; gap:8px; height:160px; padding-top:10px; }
+  table { border-collapse: collapse; width:100%; font-size:.9rem; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:center; }
+  th { background:var(--accent-soft); font-weight:600; }
+  .hist { display:flex; align-items:flex-end; gap:6px; height:170px; padding-top:10px; border-bottom:1px solid var(--line); }
   .hist .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
-  .hist .fill { width:100%; background:var(--accent); border-radius:6px 6px 0 0; min-height:2px; }
-  .hist small { color:var(--muted); margin-top:4px; }
+  .hist .fill { width:100%; background:var(--accent); min-height:2px; }
+  .hist small { color:var(--muted); margin-top:6px; font-size:.75rem; text-align:center; }
   .tape { display:flex; gap:4px; overflow-x:auto; padding:8px 0; }
-  .cell { min-width:40px; height:44px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:6px; font-family:monospace; font-size:1.1rem; }
-  .cell.head { border:2px solid var(--warn); background:var(--line); }
-  .cell.one { color:var(--ok); font-weight:bold; }
-  .status { font-weight:bold; }
-  .note { color:var(--muted); font-size:.9rem; }
+  .cell { min-width:40px; height:44px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:2px; font-family:ui-monospace, Consolas, monospace; font-size:1.05rem; }
+  .cell.head { border:2px solid var(--accent); background:var(--accent-soft); }
+  .cell.one { color:var(--ink); font-weight:700; }
+  .status { font-weight:600; color:var(--ok); }
+  .note { color:var(--muted); font-size:.85rem; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>O Jogo do Castor Ocupado</h1>
-  <p class="sub">Busy Beaver Explorer: simula todas as Máquinas de Turing com <i>n</i> estados e procura a campeã, a que escreve mais 1s e para.</p>
+  <h1>Máquinas de Turing de Busy Beaver</h1>
+  <p class="sub">Simulação exaustiva de todas as máquinas de Turing com <i>n</i> estados, para identificar a máquina campeã: a que escreve o maior número de 1s antes de parar.</p>
 
   <section class="card">
-    <h2>1. Escolha a quantidade de estados</h2>
-    <button id="btn2" class="sec">2 estados</button>
-    <button id="btn3" class="sec">3 estados</button>
-    <button id="run">Explorar todas as máquinas</button>
-    <p class="note">Controle de parada: limite de passos por máquina
+    <h2>1. Parâmetros da busca</h2>
+    <div class="controls">
+      <button id="btn2" class="sec">2 estados</button>
+      <button id="btn3" class="sec">3 estados</button>
+      <button id="run">Executar busca</button>
+    </div>
+    <p class="note">Limite de passos por máquina:
       <select id="limit"><option value="50">50</option><option value="100" selected>100</option><option value="500">500</option></select>
     </p>
     <div class="bar"><div id="bar"></div></div>
@@ -58,19 +68,19 @@
   </section>
 
   <section class="card">
-    <h2>2. Resultado da busca</h2>
+    <h2>2. Resultados</h2>
     <div class="stats">
-      <div class="stat"><b id="sTotal">-</b><span>máquinas testadas</span></div>
-      <div class="stat"><b id="sParada">-</b><span>param (com 1s)</span></div>
-      <div class="stat"><b id="sLoop">-</b><span>loop detectado</span></div>
-      <div class="stat"><b id="sLimite">-</b><span>divergem (limite)</span></div>
+      <div class="stat"><b id="sTotal">-</b><span>Máquinas testadas</span></div>
+      <div class="stat"><b id="sParada">-</b><span>Máquinas que param</span></div>
+      <div class="stat"><b id="sLoop">-</b><span>Loop detectado</span></div>
+      <div class="stat"><b id="sLimite">-</b><span>Divergem (limite)</span></div>
     </div>
   </section>
 
   <div class="grid">
     <section class="card">
-      <h2>3. MT campeã</h2>
-      <p id="champ">Rode a busca para encontrar a campeã.</p>
+      <h2>3. Máquina campeã</h2>
+      <p id="champ">Execute a busca para identificar a campeã.</p>
       <div id="champTable"></div>
     </section>
 
@@ -80,7 +90,7 @@
     </section>
 
     <section class="card">
-      <h2>5. Máquinas que param, por contagem de passos</h2>
+      <h2>5. Máquinas que param, por número de passos</h2>
       <div class="hist" id="histSteps"></div>
     </section>
   </div>
@@ -89,11 +99,13 @@
     <h2>6. Simulação passo a passo da campeã</h2>
     <div class="tape" id="tape"></div>
     <p>Estado: <b id="stState">-</b> &nbsp; Passo: <b id="stStep">0</b> &nbsp; <span class="status" id="stStatus"></span></p>
-    <button id="prev" class="sec">Anterior</button>
-    <button id="next" class="sec">Próximo</button>
-    <button id="play" class="sec">Play</button>
-    <button id="reset" class="sec">Reiniciar</button>
-    <p class="note">Limite de parada atual: <b id="limitNote">100</b> passos. Uma máquina que passa disso é tratada como divergente. Ver o roteiro para o motivo.</p>
+    <div class="controls">
+      <button id="prev" class="sec">Anterior</button>
+      <button id="next" class="sec">Próximo</button>
+      <button id="play" class="sec">Reproduzir</button>
+      <button id="reset" class="sec">Reiniciar</button>
+    </div>
+    <p class="note">Limite de passos atual: <b id="limitNote">100</b>. Máquinas que excedem esse limite são tratadas como divergentes.</p>
   </section>
 </main>
 
@@ -255,13 +267,13 @@ function drawFrame() {
   const halted = f.state === n;
   document.getElementById('stState').textContent = halted ? 'PARA' : NAMES[f.state];
   document.getElementById('stStep').textContent = `${cur} de ${last}`;
-  document.getElementById('stStatus').textContent = halted ? '✔ máquina parou' : '';
+  document.getElementById('stStatus').textContent = halted ? 'Máquina parou.' : '';
 }
 
 function stopPlay() {
   clearInterval(playTimer);
   playTimer = null;
-  document.getElementById('play').textContent = 'Play';
+  document.getElementById('play').textContent = 'Reproduzir';
 }
 let playTimer = null;
 
