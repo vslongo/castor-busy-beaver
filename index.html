@@ -14,7 +14,7 @@
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
   main { max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; }
   h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 4px; }
-  h2 { font-size: .95rem; font-weight: 600; margin: 0 0 12px; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+  h2 { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: var(--ink); }
   .sub { color: var(--muted); margin: 0 0 20px; font-size: .95rem; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:18px; margin-bottom:16px; }
   .grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
@@ -35,10 +35,14 @@
   table { border-collapse: collapse; width:100%; font-size:.9rem; }
   th, td { border:1px solid var(--line); padding:8px 10px; text-align:center; }
   th { background:var(--accent-soft); font-weight:600; }
-  .hist { display:flex; align-items:flex-end; gap:6px; height:170px; padding-top:10px; border-bottom:1px solid var(--line); }
-  .hist .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
-  .hist .fill { width:100%; background:var(--accent); min-height:2px; }
-  .hist small { color:var(--muted); margin-top:6px; font-size:.75rem; text-align:center; }
+  .hist { display:flex; gap:4px; height:190px; padding-top:6px; }
+  .hist .col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; }
+  .hist .track { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border-bottom:1px solid var(--line); }
+  .hist .fill { width:100%; max-width:56px; background:var(--accent); min-height:2px; }
+  .hist .val { color:var(--muted); font-size:.68rem; white-space:nowrap; margin-bottom:3px; font-variant-numeric: tabular-nums; }
+  .hist small { color:var(--muted); margin-top:4px; font-size:.75rem; text-align:center; font-variant-numeric: tabular-nums; }
+  .hist.dense .val { writing-mode: vertical-rl; transform: rotate(180deg); margin-bottom:4px; }
+  .axis { color:var(--muted); font-size:.8rem; text-align:center; margin:6px 0 0; }
   .tape { display:flex; gap:4px; overflow-x:auto; padding:8px 0; }
   .cell { min-width:40px; height:44px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:2px; font-family:ui-monospace, Consolas, monospace; font-size:1.05rem; }
   .cell.head { border:2px solid var(--accent); background:var(--accent-soft); }
@@ -87,13 +91,15 @@
     <section class="card">
       <h2>4. Máquinas que param, por número de 1s</h2>
       <div class="hist" id="hist"></div>
-    </section>
-
-    <section class="card">
-      <h2>5. Máquinas que param, por número de passos</h2>
-      <div class="hist" id="histSteps"></div>
+      <p class="axis">Número de 1s na fita ao parar</p>
     </section>
   </div>
+
+  <section class="card">
+    <h2>5. Máquinas que param, por número de passos</h2>
+    <div class="hist" id="histSteps"></div>
+    <p class="axis">Passos até parar</p>
+  </section>
 
   <section class="card">
     <h2>6. Simulação passo a passo da campeã</h2>
@@ -217,15 +223,26 @@ function finish() {
 }
 
 // ---- Tela ----
+const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+
 function showHist(hist, elId, unit) {
   const h = document.getElementById(elId);
   h.innerHTML = '';
   const keys = Object.keys(hist).map(Number);
-  const max = Math.max(...Object.values(hist), 1);
-  for (let k = 0; k <= Math.max(...keys, 0); k++) {
+  if (!keys.length) return;
+  const max = Math.max(...Object.values(hist));
+  const lo = Math.min(...keys), hi = Math.max(...keys);
+  // Colunas estreitas: rótulo na vertical e barra mais baixa para caber.
+  // ponytail: medido só ao desenhar; redimensionar a janela não recalcula.
+  const dense = h.clientWidth / (hi - lo + 1) < 48;
+  h.classList.toggle('dense', dense);
+  const scale = dense ? 65 : 85;
+  // Eixo x: só o número; contagem compacta acima da barra, valor exato no tooltip.
+  for (let k = lo; k <= hi; k++) {
     const c = hist[k] || 0;
+    const bar = c ? `<span class="val">${compact.format(c)}</span><div class="fill" style="height:${(c / max) * scale}%"></div>` : '';
     h.insertAdjacentHTML('beforeend',
-      `<div class="col"><div class="fill" style="height:${(c / max) * 100}%"></div><small>${k} ${unit}<br>(${c})</small></div>`);
+      `<div class="col" title="${k} ${unit}: ${c.toLocaleString('pt-BR')} máquinas"><div class="track">${bar}</div><small>${k}</small></div>`);
   }
 }
 
