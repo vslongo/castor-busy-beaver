@@ -110,6 +110,7 @@
       <button id="next" class="sec">Próximo</button>
       <button id="play" class="sec">Reproduzir</button>
       <button id="reset" class="sec">Reiniciar</button>
+      <label>Ir para o passo: <select id="stepSel"></select></label>
     </div>
     <p class="note">Limite de passos atual: <b id="limitNote">100</b>. Máquinas que excedem esse limite são tratadas como divergentes.</p>
   </section>
@@ -264,6 +265,7 @@ function showChampion(best) {
   }
   document.getElementById('champTable').innerHTML = `<table>${rows}</table>`;
   frames = replay(t, n);
+  document.getElementById('stepSel').innerHTML = frames.map((_, i) => `<option value="${i}">${i}</option>`).join('');
   cur = 0;
   drawFrame();
 }
@@ -284,6 +286,7 @@ function drawFrame() {
   const halted = f.state === n;
   document.getElementById('stState').textContent = halted ? 'PARA' : NAMES[f.state];
   document.getElementById('stStep').textContent = `${cur} de ${last}`;
+  document.getElementById('stepSel').value = cur;
   document.getElementById('stStatus').textContent = halted ? 'Máquina parou.' : '';
 }
 
@@ -304,6 +307,7 @@ document.getElementById('limit').onchange = e => {
 document.getElementById('btn2').onclick = () => { n = 2; document.getElementById('run').click(); };
 document.getElementById('btn3').onclick = () => { n = 3; document.getElementById('run').click(); };
 document.getElementById('next').onclick = () => { stopPlay(); if (cur < frames.length - 1) cur++; drawFrame(); };
+document.getElementById('stepSel').onchange = e => { stopPlay(); cur = Number(e.target.value); drawFrame(); };
 document.getElementById('prev').onclick = () => { stopPlay(); if (cur > 0) cur--; drawFrame(); };
 document.getElementById('reset').onclick = () => { stopPlay(); cur = 0; drawFrame(); };
 document.getElementById('play').onclick = () => {
